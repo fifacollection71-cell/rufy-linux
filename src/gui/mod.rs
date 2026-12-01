@@ -412,6 +412,9 @@ impl RufyGui {
                     self.push_log(format!("[udev] Device connected: {}", ev.path.display()));
                     return self.refresh_task();
                 }
+                DeviceWatchAction::Changed => {
+                    return self.refresh_task();
+                }
                 DeviceWatchAction::Removed => {
                     self.push_log(format!("[udev] Device removed: {}", ev.path.display()));
                     return self.refresh_task();

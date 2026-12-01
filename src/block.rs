@@ -1,4 +1,5 @@
 use crate::aligned::{AlignedBuffer, CHUNK_SIZE, MEM_ALIGN, write_direct_exact};
+use crate::cancel::CancelToken;
 use crate::events::Reporter;
 use anyhow::{Context, Result, bail};
 use nix::{ioctl_none, ioctl_read_bad, request_code_none, request_code_read};
@@ -187,4 +188,26 @@ fn acquire_flock_ex(fd: libc::c_int) -> Result<()> {
             return Err(err).context("Failed to acquire flock(LOCK_EX) on target block device");
         }
     }
+}
+
+pub(crate) fn acquire_flock_ex_cancellable(fd: libc::c_int, cancel: &CancelToken) -> Result<()> {
+    const MAX_WAIT_ATTEMPTS: usize = 600; // 30s bounded wait (50ms polling)
+    for _ in 0..MAX_WAIT_ATTEMPTS {
+        cancel.check()?;
+        // SAFETY: fd is a valid open file descriptor.
+        let rc = unsafe { libc::flock(fd, libc::LOCK_EX | libc::LOCK_NB) };
+        if rc == 0 {
+            return Ok(());
+        }
+        let err = std::io::Error::last_os_error();
+        if err.kind() == ErrorKind::Interrupted {
+            continue;
+        }
+        if err.kind() == ErrorKind::WouldBlock {
+            thread::sleep(Duration::from_millis(50));
+            continue;
+        }
+        return Err(err).context("Failed to acquire flock(LOCK_EX) on target block device");
+    }
+    bail!("Timed out waiting for exclusive flock(LOCK_EX) on target block device");
 }

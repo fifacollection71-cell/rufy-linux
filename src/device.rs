@@ -27,7 +27,7 @@ const CRITICAL_MOUNT_PREFIXES: &[&str] = &[
     "/sbin",
 ];
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UsbDevice {
     pub path: PathBuf,
     pub vendor: String,
@@ -46,6 +46,7 @@ pub struct UsbDevice {
 pub enum DeviceWatchAction {
     Present,
     Added,
+    Changed,
     Removed,
 }
 
@@ -154,13 +155,24 @@ where
                         .unwrap_or_default();
                     let child_slice = (!children.is_empty()).then_some(children.as_slice());
                     if let Some(usb) = build_usb_device(&dev, child_slice, &mounts_raw, include_loop) {
-                        if !known.contains_key(&path) {
-                            known.insert(path.clone(), usb.clone());
-                            on_event(DeviceWatchEvent {
-                                action: DeviceWatchAction::Added,
-                                path,
-                                device: Some(usb),
-                            });
+                        match known.get(&path) {
+                            None => {
+                                known.insert(path.clone(), usb.clone());
+                                on_event(DeviceWatchEvent {
+                                    action: DeviceWatchAction::Added,
+                                    path,
+                                    device: Some(usb),
+                                });
+                            }
+                            Some(prev) if prev != &usb => {
+                                known.insert(path.clone(), usb.clone());
+                                on_event(DeviceWatchEvent {
+                                    action: DeviceWatchAction::Changed,
+                                    path,
+                                    device: Some(usb),
+                                });
+                            }
+                            Some(_) => {}
                         }
                     } else if known.remove(&path).is_some() {
                         on_event(DeviceWatchEvent {

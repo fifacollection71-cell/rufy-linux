@@ -294,16 +294,13 @@ impl DaemonInterface {
         if let Some(ref opts) = req.persistence {
             persistence::validate_options(opts)
                 .map_err(|e| fdo::Error::InvalidArgs(format!("{e:#}")))?;
+            persistence::ensure_mkfs_ext4_available()
+                .map_err(|e| fdo::Error::Failed(format!("{e:#}")))?;
         }
         if let Some(ref expected) = req.expected_sha256 {
             image::normalize_sha256(expected)
                 .map_err(|e| fdo::Error::InvalidArgs(format!("{e:#}")))?;
         }
-
-        let owner = self
-            .state
-            .authorize(conn, &hdr, POLKIT_ACTION_FLASH, &req.device)
-            .await?;
 
         let std_fd: std::os::fd::OwnedFd = iso_fd.into();
         let mut iso_file = File::from(std_fd);
@@ -333,6 +330,10 @@ impl DaemonInterface {
         .map_err(|e| fdo::Error::Failed(format!("{e:#}")))?;
 
         let target_label = target.path.to_string_lossy().into_owned();
+        let owner = self
+            .state
+            .authorize(conn, &hdr, POLKIT_ACTION_FLASH, &target_label)
+            .await?;
         let opts = FlashOptions {
             verify: req.verify,
             reread_part_table: req.reread,
@@ -381,20 +382,26 @@ impl DaemonInterface {
         };
         windows::validate_windows_options(&win_opts)
             .map_err(|e| fdo::Error::InvalidArgs(format!("{e:#}")))?;
+        windows::ensure_mkfs_ntfs_available()
+            .map_err(|e| fdo::Error::Failed(format!("{e:#}")))?;
+
+        let target = validate_target_blocking(&req.device, req.allow_loop).await?;
+        let target_label = target.path.clone();
 
         let owner = self
             .state
-            .authorize(conn, &hdr, POLKIT_ACTION_FLASH, &req.device)
+            .authorize(
+                conn,
+                &hdr,
+                POLKIT_ACTION_FLASH,
+                &target_label.to_string_lossy(),
+            )
             .await?;
 
         let iso_std_fd: std::os::fd::OwnedFd = iso_fd.into();
         let uefi_std_fd: std::os::fd::OwnedFd = uefi_ntfs_fd.into();
         let iso_file = File::from(iso_std_fd);
         let uefi_file = File::from(uefi_std_fd);
-
-        let target = validate_target_blocking(&req.device, req.allow_loop).await?;
-
-        let target_label = target.path.clone();
         self.state.launch_device_job(
             conn,
             owner,
@@ -422,14 +429,18 @@ impl DaemonInterface {
         let _activity = self.state.begin_call();
         self.state.check_loop_allowed(allow_loop)?;
 
+        let target = validate_target_blocking(&device_path, allow_loop).await?;
+        let target_label = target.path.clone();
+
         let owner = self
             .state
-            .authorize(conn, &hdr, POLKIT_ACTION_PROBE, &device_path)
+            .authorize(
+                conn,
+                &hdr,
+                POLKIT_ACTION_PROBE,
+                &target_label.to_string_lossy(),
+            )
             .await?;
-
-        let target = validate_target_blocking(&device_path, allow_loop).await?;
-
-        let target_label = target.path.clone();
         self.state.launch_device_job(
             conn,
             owner,

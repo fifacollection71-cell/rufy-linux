@@ -1,7 +1,9 @@
 use crate::cancel::{CancelToken, CancelledError};
 use anyhow::{Context, Result, bail};
+use std::ffi::CString;
 use std::fmt::Write as _;
 use std::io::{ErrorKind, Read};
+use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::thread;
@@ -131,21 +133,34 @@ pub(crate) fn write_u64_le(buf: &mut [u8], off: usize, val: u64) {
     buf[off..off + 8].copy_from_slice(&val.to_le_bytes());
 }
 
-/// Resolves an external binary from explicit system paths first, then `PATH`.
+fn is_executable(path: &Path) -> bool {
+    if !path.is_file() {
+        return false;
+    }
+    let Ok(c_path) = CString::new(path.as_os_str().as_bytes()) else {
+        return false;
+    };
+    // SAFETY: c_path is a valid NUL-terminated path string.
+    unsafe { libc::access(c_path.as_ptr(), libc::X_OK) == 0 }
+}
+
+/// Resolves an executable binary from explicit system paths first, then `PATH`.
 pub(crate) fn find_executable(candidates: &[&str], missing_msg: &str) -> Result<PathBuf> {
     for c in candidates {
         let p = Path::new(c);
-        if p.is_file() {
+        if is_executable(p) {
             return Ok(p.to_path_buf());
         }
     }
-    if let Ok(path_env) = std::env::var("PATH")
-        && let Some(bin_name) = candidates.first().and_then(|c| Path::new(c).file_name())
-    {
-        for dir in std::env::split_paths(&path_env) {
-            let p = dir.join(bin_name);
-            if p.is_file() {
-                return Ok(p);
+    if let Ok(path_env) = std::env::var("PATH") {
+        for c in candidates {
+            if let Some(bin_name) = Path::new(c).file_name() {
+                for dir in std::env::split_paths(&path_env) {
+                    let p = dir.join(bin_name);
+                    if is_executable(&p) {
+                        return Ok(p);
+                    }
+                }
             }
         }
     }

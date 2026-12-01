@@ -72,7 +72,7 @@ cd rufy-linux-1.1.0-linux-x86_64 && sudo ./install-tarball.sh
 
 ### Building from Source
 
-Runtime tools required for persistence and Windows mode: `e2fsprogs` (`mkfs.ext4`), `ntfsprogs` on Fedora / `ntfs-3g` on Arch & Debian (`mkfs.ntfs`), `systemd-libs` (`libudev`), `polkit`, and `dbus`.
+Runtime tools required for persistence and Windows mode: `e2fsprogs` (`mkfs.ext4`), `ntfsprogs` on Fedora & Arch / `ntfs-3g` on Debian & Ubuntu (`mkfs.ntfs`), `systemd-libs` (`libudev`), `polkit`, and `dbus`.
 
 ```bash
 # CLI + daemon + GUI (default embeds assets/uefi-ntfs.img)

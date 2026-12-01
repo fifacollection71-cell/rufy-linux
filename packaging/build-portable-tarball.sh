@@ -107,7 +107,7 @@ update-desktop-database -q /usr/share/applications 2>/dev/null || true
 
 MISSING=()
 command -v mkfs.ext4 >/dev/null 2>&1 || MISSING+=("e2fsprogs (mkfs.ext4 for --persistence)")
-command -v mkfs.ntfs >/dev/null 2>&1 || MISSING+=("ntfsprogs on Fedora / ntfs-3g on Arch & Debian (mkfs.ntfs for --windows)")
+command -v mkfs.ntfs >/dev/null 2>&1 || MISSING+=("ntfsprogs on Fedora & Arch / ntfs-3g on Debian & Ubuntu (mkfs.ntfs for --windows)")
 if [[ ${#MISSING[@]} -gt 0 ]]; then
     echo ""
     echo "Optional runtime tools not currently installed:"

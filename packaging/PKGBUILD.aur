@@ -17,6 +17,7 @@ depends=(
   'hicolor-icon-theme'
   'libxkbcommon'
   'ntfs-3g'
+  'ntfsprogs'
   'polkit'
   'systemd-libs'
 )

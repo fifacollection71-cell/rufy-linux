@@ -140,6 +140,13 @@ fn run_watch(allow_loop: bool, reporter: &Reporter) -> Result<ExitCode> {
                 d.vendor,
                 d.model
             ),
+            (DeviceWatchAction::Changed, Some(d)) => println!(
+                "[CHANGED] {} ({:.2} GiB {} {})",
+                d.path.display(),
+                d.size_bytes as f64 / 1_073_741_824.0,
+                d.vendor,
+                d.model
+            ),
             (DeviceWatchAction::Removed, _) => println!("[REMOVED] {}", ev.path.display()),
             _ => {}
         }

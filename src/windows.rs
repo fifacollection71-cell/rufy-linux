@@ -1,7 +1,7 @@
 use crate::aligned::{
     AlignedBuffer, CHUNK_SIZE, MEM_ALIGN, align_up, read_direct_exact, write_direct_exact,
 };
-use crate::block::BlockDevice;
+use crate::block::{BlockDevice, acquire_flock_ex_cancellable};
 use crate::cancel::{CancelToken, CancelledError, is_cancelled_err};
 use crate::events::Reporter;
 use crate::image;
@@ -332,12 +332,17 @@ impl MountGuard {
         }
 
         let err = std::io::Error::last_os_error();
-        if err.raw_os_error() == Some(libc::ENODEV)
-            && let Ok(ntfs3g) = find_executable(
-                &["/usr/bin/ntfs-3g", "/sbin/mount.ntfs-3g"],
-                "ntfs-3g not found",
-            )
-        {
+        if matches!(
+            err.raw_os_error(),
+            Some(libc::ENODEV | libc::EINVAL | libc::EOPNOTSUPP)
+        ) && let Ok(ntfs3g) = find_executable(
+            &[
+                "/usr/bin/ntfs-3g",
+                "/sbin/mount.ntfs-3g",
+                "/usr/sbin/mount.ntfs-3g",
+            ],
+            "ntfs-3g not found",
+        ) {
             let output = Command::new(&ntfs3g)
                 .arg(dev)
                 .arg(&dir)
@@ -526,6 +531,13 @@ pub fn validate_windows_options(opts: &WindowsFlashOptions) -> Result<()> {
 
 /// Flashes a Windows ISO onto `target_dev` using the exact Rufus GPT layout:
 /// Partition 1 (NTFS, full Windows ISO + optional autounattend.xml) + Partition 2 (UEFI:NTFS FAT).
+pub fn ensure_mkfs_ntfs_available() -> Result<PathBuf> {
+    find_executable(
+        &["/usr/bin/mkfs.ntfs", "/sbin/mkfs.ntfs", "/usr/sbin/mkfs.ntfs"],
+        "mkfs.ntfs not found. Install ntfsprogs (Fedora/Arch) or ntfs-3g (Debian/Ubuntu) to use --windows.",
+    )
+}
+
 pub fn flash_windows_file(
     mut iso: File,
     mut uefi_ntfs_img: File,
@@ -536,6 +548,7 @@ pub fn flash_windows_file(
 ) -> Result<WindowsFlashSummary> {
     cancel.check()?;
     validate_windows_options(opts)?;
+    let mkfs_ntfs_bin = ensure_mkfs_ntfs_available()?;
 
     let iso_meta = iso.metadata().context("Failed to stat Windows ISO")?;
     if !iso_meta.file_type().is_file() {
@@ -699,6 +712,7 @@ pub fn flash_windows_file(
             .write(true)
             .open(target_dev)
             .with_context(|| format!("Failed reopening {} for NTFS formatting", target_dev.display()))?;
+        acquire_flock_ex_cancellable(backing_disk.as_raw_fd(), cancel)?;
 
         let mut ntfs_loop =
             LoopGuard::attach_backing(backing_disk.as_raw_fd(), ntfs_start_bytes, ntfs_size_bytes, false)?;
@@ -711,6 +725,7 @@ pub fn flash_windows_file(
             ),
         );
         format_ntfs_partition(
+            &mkfs_ntfs_bin,
             ntfs_loop.path(),
             &label,
             layout.part1_start_lba,
@@ -1067,18 +1082,14 @@ fn write_and_verify_uefi_ntfs(
 }
 
 fn format_ntfs_partition(
+    mkfs_bin: &Path,
     loop_dev: &Path,
     label: &str,
     part_start_lba: u64,
     sector_size: u64,
     cancel: &CancelToken,
 ) -> Result<()> {
-    let mkfs_bin = find_executable(
-        &["/usr/bin/mkfs.ntfs", "/sbin/mkfs.ntfs", "/usr/sbin/mkfs.ntfs"],
-        "mkfs.ntfs not found. Install ntfsprogs (Fedora) or ntfs-3g (Arch/Debian/Ubuntu) to use --windows.",
-    )?;
-
-    let mut cmd = Command::new(&mkfs_bin);
+    let mut cmd = Command::new(mkfs_bin);
     cmd.arg("-Q")
         .arg("-F")
         .arg("-q")

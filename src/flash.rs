@@ -52,6 +52,7 @@ pub fn flash_file(
     cancel.check()?;
     if let Some(ref persist_opts) = opts.persistence {
         persistence::validate_options(persist_opts)?;
+        persistence::ensure_mkfs_ext4_available()?;
     }
     if let Some(ref expected) = opts.expected_sha256 {
         image::normalize_sha256(expected)?;

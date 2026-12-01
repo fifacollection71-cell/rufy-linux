@@ -154,6 +154,7 @@ pub fn create_persistence_partition(
     cancel: &CancelToken,
 ) -> Result<PersistenceSummary> {
     validate_options(opts)?;
+    ensure_mkfs_ext4_available()?;
 
     cancel.check()?;
     reporter.stage(
@@ -592,6 +593,13 @@ fn compute_partition_span(
     Ok((start_lba, aligned_sectors))
 }
 
+pub fn ensure_mkfs_ext4_available() -> Result<PathBuf> {
+    find_executable(
+        &["/usr/bin/mkfs.ext4", "/sbin/mkfs.ext4", "/usr/sbin/mkfs.ext4"],
+        "mkfs.ext4 not found. Install e2fsprogs to use --persistence.",
+    )
+}
+
 fn format_ext4_at_offset(
     target_dev: &Path,
     start_bytes: u64,
@@ -599,10 +607,7 @@ fn format_ext4_at_offset(
     opts: &PersistenceOptions,
     cancel: &CancelToken,
 ) -> Result<()> {
-    let mkfs_bin = find_executable(
-        &["/usr/bin/mkfs.ext4", "/sbin/mkfs.ext4", "/usr/sbin/mkfs.ext4"],
-        "mkfs.ext4 not found. Install e2fsprogs to use --persistence.",
-    )?;
+    let mkfs_bin = ensure_mkfs_ext4_available()?;
     let blocks_4k = size_bytes / EXT4_BLOCK_SIZE;
 
     let _staging_guard = if opts.write_persistence_conf {

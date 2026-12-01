@@ -72,7 +72,7 @@ install_runtime_deps() {
     if command -v dnf >/dev/null 2>&1; then
         dnf install -y e2fsprogs ntfsprogs ntfs-3g || true
     elif command -v pacman >/dev/null 2>&1; then
-        pacman -S --needed --noconfirm e2fsprogs ntfs-3g || true
+        pacman -S --needed --noconfirm e2fsprogs ntfsprogs ntfs-3g || true
     elif command -v apt-get >/dev/null 2>&1; then
         apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y e2fsprogs ntfs-3g || true
     elif command -v zypper >/dev/null 2>&1; then

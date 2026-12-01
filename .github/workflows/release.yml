@@ -54,11 +54,15 @@ jobs:
           path: dist/*
 
   fedora-rpm:
-    name: Fedora RPM
+    name: Fedora ${{ matrix.fedora }} RPM
     needs: test
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        fedora: ["43", "44"]
     container:
-      image: fedora:latest
+      image: fedora:${{ matrix.fedora }}
     steps:
       - uses: actions/checkout@v4
       - name: Install Fedora RPM build dependencies
@@ -81,13 +85,16 @@ jobs:
           (cd "$STAGE/rufy-linux-$VERSION" && cargo vendor --locked vendor >/dev/null)
           tar -C "$STAGE/rufy-linux-$VERSION" -czf "$TOPDIR/SOURCES/rufy-linux-${VERSION}-vendor.tar.gz" vendor
           sed "s|<USER>/rufy-linux|${{ github.repository }}|g" packaging/rufy-linux.spec > "$TOPDIR/SPECS/rufy-linux.spec"
-          rpmbuild --define "_topdir $TOPDIR" -ba "$TOPDIR/SPECS/rufy-linux.spec"
-          cp -v "$TOPDIR/SOURCES/rufy-linux-${VERSION}-vendor.tar.gz" dist-rpm/
-          cp -v "$TOPDIR"/RPMS/*/*.rpm "$TOPDIR"/SRPMS/*.rpm dist-rpm/
+          rpmbuild --define "_topdir $TOPDIR" --define "debug_package %{nil}" -ba "$TOPDIR/SPECS/rufy-linux.spec"
+          if [ "${{ matrix.fedora }}" = "43" ]; then
+            cp -v "$TOPDIR/SOURCES/rufy-linux-${VERSION}-vendor.tar.gz" dist-rpm/
+            cp -v "$TOPDIR"/SRPMS/*.rpm dist-rpm/
+          fi
+          cp -v "$TOPDIR"/RPMS/*/*.rpm dist-rpm/
           rm -rf "$STAGE" "$TOPDIR"
       - uses: actions/upload-artifact@v4
         with:
-          name: fedora-rpm
+          name: fedora-rpm-fc${{ matrix.fedora }}
           path: dist-rpm/*
 
   publish-release:
