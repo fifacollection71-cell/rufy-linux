@@ -1,0 +1,18 @@
+[Desktop Entry]
+Name=Rufy Linux
+GenericName=Bootable USB Creator & Drive Verifier
+Comment=Flash Linux & Windows ISOs reliably and verify USB drives against counterfeit capacity
+Exec=/usr/bin/rufy-linux-gui %f
+Icon=rufy-linux
+Terminal=false
+Type=Application
+Categories=System;Utility;
+Keywords=usb;iso;flash;rufy;rufus;windows;linux;bootable;
+MimeType=application/x-cd-image;application/x-iso9660-image;application/x-raw-disk-image;
+StartupWMClass=rufy-linux-gui
+StartupNotify=true
+Actions=software-render;
+
+[Desktop Action software-render]
+Name=Launch with Software Rendering (Older GPUs)
+Exec=/usr/bin/rufy-linux-gui --software-render %f

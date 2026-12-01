@@ -1,0 +1,20 @@
+[Unit]
+Description=rufy-linux Privileged USB Flasher & Verifier Daemon
+After=systemd-udevd.service dbus.service polkit.service
+
+[Service]
+Type=dbus
+BusName=io.github.rufylinux.Daemon1
+ExecStart=/usr/bin/rufy-linuxd --bus system --idle-timeout 300
+TimeoutStopSec=20
+NoNewPrivileges=yes
+MemoryDenyWriteExecute=yes
+LockPersonality=yes
+RestrictNamespaces=yes
+SystemCallArchitectures=native
+# Note: mount-namespacing directives (ProtectSystem, ProtectHome, PrivateTmp) are
+# intentionally omitted because systemd forces MS_SLAVE mount propagation, which
+# would trap umount2() inside the service namespace and leave USB mounts busy on host.
+
+[Install]
+WantedBy=multi-user.target

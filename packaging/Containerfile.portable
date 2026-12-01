@@ -1,0 +1,16 @@
+# Reproducible portable Linux builder targeting Debian 12 (Bookworm, glibc 2.36)
+# and baseline x86-64 / generic ARM64 CPUs.
+# Override BASE_IMAGE if you ever need an older glibc baseline.
+ARG RUST_IMAGE=docker.io/library/rust:1-bookworm
+FROM ${RUST_IMAGE}
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    binutils \
+    libfontconfig1-dev \
+    libudev-dev \
+    libxkbcommon-dev \
+    make \
+    pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src

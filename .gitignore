@@ -1,0 +1,16 @@
+/target/
+/dist/
+/exports/
+/vm/cache/
+/vm/disks/
+/vm/logs/
+/vm/__pycache__/
+/vm/share/
+/vm/share_fedora/
+/vm/share_win11/
+/packaging/src/
+/packaging/pkg/
+/packaging/*.pkg.tar.zst
+/packaging/*.tar.gz
+*.swp
+*~

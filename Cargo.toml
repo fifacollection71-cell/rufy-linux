@@ -1,0 +1,40 @@
+[package]
+name = "rufy-linux"
+version = "1.1.0"
+edition = "2024"
+rust-version = "1.89"
+license = "GPL-3.0-or-later"
+description = "Rufus-grade reliable Linux & Windows ISO flasher, counterfeit-drive verifier, Polkit/D-Bus daemon, and native GUI"
+default-run = "rufy-linux"
+
+[features]
+default = ["embed-uefi-ntfs"]
+embed-uefi-ntfs = []
+gui = ["dep:iced", "dep:rfd"]
+
+[[bin]]
+name = "rufy-linux-gui"
+path = "src/bin/rufy-linux-gui.rs"
+required-features = ["gui"]
+
+[dependencies]
+anyhow = "1.0"
+clap = { version = "4.6", features = ["derive", "string"] }
+clap_complete = "4.5"
+clap_mangen = "0.2"
+ctrlc = { version = "3.5", features = ["termination"] }
+flate2 = { version = "1.0", default-features = false, features = ["rust_backend"] }
+futures-util = "0.3"
+iced = { version = "0.13", optional = true, features = ["tokio"] }
+indicatif = "0.18"
+libc = "0.2"
+nix = { version = "0.32", features = ["ioctl"] }
+rfd = { version = "0.17", optional = true, default-features = false, features = ["xdg-portal", "wayland"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.11"
+tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "signal", "sync", "time"] }
+udev = "0.9.3"
+xz2 = { version = "0.1", features = ["static"] }
+zbus = { version = "6.5", default-features = false, features = ["tokio", "proxy", "service"] }
+zstd = "0.13"

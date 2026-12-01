@@ -1,0 +1,111 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.1.0) for manual runs'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install system build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libfontconfig1-dev libudev-dev libxkbcommon-dev pkg-config
+      - name: Run cargo test --all-features
+        run: cargo test --locked --all-features
+
+  portable-tarball:
+    name: Portable Tarball (Debian 12 glibc 2.36)
+    needs: test
+    runs-on: ubuntu-latest
+    container:
+      image: docker.io/library/rust:1-bookworm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Debian build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            binutils libfontconfig1-dev libudev-dev libxkbcommon-dev make pkg-config python3
+      - name: Build portable tarball
+        run: ./packaging/build-portable-tarball.sh --local
+      - name: Prepare web-install.sh for this repository
+        run: |
+          sed "s|<USER>/rufy-linux|${{ github.repository }}|g" packaging/web-install.sh > dist/web-install.sh
+          chmod 755 dist/web-install.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portable-tarball
+          path: dist/*
+
+  fedora-rpm:
+    name: Fedora RPM
+    needs: test
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Fedora RPM build dependencies
+        run: |
+          dnf -y install \
+            cargo rust gcc make pkgconf-pkg-config rpm-build rpmdevtools \
+            fontconfig-devel systemd-devel libxkbcommon-devel systemd-rpm-macros \
+            git tar gzip
+      - name: Build Source & Binary RPMs
+        run: |
+          VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)"
+          TOPDIR="$PWD/.rpmbuild"
+          mkdir -p "$TOPDIR"/{BUILD,RPMS,SOURCES,SPECS,SRPMS} dist-rpm
+          STAGE="$(mktemp -d)"
+          mkdir -p "$STAGE/rufy-linux-$VERSION"
+          tar -cf - --exclude=.git --exclude=target --exclude=dist --exclude=exports --exclude=.rpmbuild \
+            --exclude=vm/cache --exclude=vm/disks --exclude=vm/logs --exclude='vm/share*' . \
+            | tar -xf - -C "$STAGE/rufy-linux-$VERSION"
+          tar -C "$STAGE" -czf "$TOPDIR/SOURCES/rufy-linux-${VERSION}.tar.gz" "rufy-linux-${VERSION}"
+          (cd "$STAGE/rufy-linux-$VERSION" && cargo vendor --locked vendor >/dev/null)
+          tar -C "$STAGE/rufy-linux-$VERSION" -czf "$TOPDIR/SOURCES/rufy-linux-${VERSION}-vendor.tar.gz" vendor
+          sed "s|<USER>/rufy-linux|${{ github.repository }}|g" packaging/rufy-linux.spec > "$TOPDIR/SPECS/rufy-linux.spec"
+          rpmbuild --define "_topdir $TOPDIR" -ba "$TOPDIR/SPECS/rufy-linux.spec"
+          cp -v "$TOPDIR/SOURCES/rufy-linux-${VERSION}-vendor.tar.gz" dist-rpm/
+          cp -v "$TOPDIR"/RPMS/*/*.rpm "$TOPDIR"/SRPMS/*.rpm dist-rpm/
+          rm -rf "$STAGE" "$TOPDIR"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fedora-rpm
+          path: dist-rpm/*
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [portable-tarball, fedora-rpm]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Generate RPM checksums
+        run: |
+          cd release-assets
+          sha256sum *.rpm > rpms.sha256
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/*
+          generate_release_notes: true

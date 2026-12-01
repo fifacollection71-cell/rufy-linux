@@ -1,0 +1,137 @@
+# Maintainer: Sugata <sugata@localhost>
+pkgname=rufy-linux
+pkgver=1.1.0
+pkgrel=1
+pkgdesc="Rufus-grade reliable Linux & Windows ISO flasher, counterfeit-drive verifier, Polkit/D-Bus daemon, and native GUI"
+arch=('x86_64' 'aarch64')
+url="https://github.com/rufy-linux/rufy-linux"
+license=('GPL-3.0-or-later')
+depends=(
+  'dbus'
+  'e2fsprogs'
+  'fontconfig'
+  'gcc-libs'
+  'glibc'
+  'hicolor-icon-theme'
+  'libxkbcommon'
+  'ntfs-3g'
+  'polkit'
+  'systemd-libs'
+)
+makedepends=(
+  'cargo'
+  'pkgconf'
+)
+optdepends=(
+  'polkit-kde-agent: graphical Polkit authentication prompt on KDE Plasma and Niri/Wayland'
+  'xdg-desktop-portal: native file chooser dialogs in rufy-linux-gui'
+  'vulkan-icd-loader: hardware-accelerated rendering for rufy-linux-gui'
+)
+options=('!lto')
+source=()
+sha256sums=()
+
+_projroot="${startdir}/.."
+
+prepare() {
+  export CARGO_TARGET_DIR="${srcdir}/target"
+  cargo fetch \
+    --manifest-path "${_projroot}/Cargo.toml" \
+    --locked \
+    --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  export CARGO_TARGET_DIR="${srcdir}/target"
+  if [[ "${RUFY_LINUX_PORTABLE:-0}" == "1" ]]; then
+    if [[ "${CARCH}" == "x86_64" ]]; then
+      export RUSTFLAGS="-C target-cpu=x86-64"
+    else
+      export RUSTFLAGS="-C target-cpu=generic"
+    fi
+  fi
+  cargo build \
+    --manifest-path "${_projroot}/Cargo.toml" \
+    --release \
+    --frozen \
+    --features gui
+}
+
+check() {
+  export CARGO_TARGET_DIR="${srcdir}/target"
+  cargo test \
+    --manifest-path "${_projroot}/Cargo.toml" \
+    --frozen \
+    --all-features
+}
+
+package() {
+  local bin_dir="${srcdir}/target/release"
+  local cli="${bin_dir}/rufy-linux"
+
+  # Binaries
+  install -Dm755 "${cli}" "${pkgdir}/usr/bin/rufy-linux"
+  install -Dm755 "${bin_dir}/rufy-linuxd" "${pkgdir}/usr/bin/rufy-linuxd"
+  install -Dm755 "${bin_dir}/rufy-linux-gui" "${pkgdir}/usr/bin/rufy-linux-gui"
+
+  # systemd, D-Bus, and Polkit units
+  install -Dm644 "${_projroot}/packaging/rufy-linuxd.service" \
+    "${pkgdir}/usr/lib/systemd/system/rufy-linuxd.service"
+  install -Dm644 "${_projroot}/packaging/io.github.rufylinux.Daemon1.conf" \
+    "${pkgdir}/usr/share/dbus-1/system.d/io.github.rufylinux.Daemon1.conf"
+  install -Dm644 "${_projroot}/packaging/io.github.rufylinux.Daemon1.service" \
+    "${pkgdir}/usr/share/dbus-1/system-services/io.github.rufylinux.Daemon1.service"
+  install -Dm644 "${_projroot}/packaging/io.github.rufylinux.policy" \
+    "${pkgdir}/usr/share/polkit-1/actions/io.github.rufylinux.policy"
+
+  # Desktop entry & scalable app icon
+  install -Dm644 "${_projroot}/packaging/rufy-linux.desktop" \
+    "${pkgdir}/usr/share/applications/rufy-linux.desktop"
+  install -Dm644 "${_projroot}/packaging/rufy-linux.svg" \
+    "${pkgdir}/usr/share/icons/hicolor/scalable/apps/rufy-linux.svg"
+
+  # Optional external copy of uefi-ntfs.img alongside embedded memfd copy
+  if [[ -f "${_projroot}/assets/uefi-ntfs.img" ]]; then
+    install -Dm644 "${_projroot}/assets/uefi-ntfs.img" \
+      "${pkgdir}/usr/share/rufy-linux/uefi-ntfs.img"
+  fi
+
+  # Shell completions (bash, zsh, fish) for all 3 binaries
+  install -dm755 \
+    "${pkgdir}/usr/share/bash-completion/completions" \
+    "${pkgdir}/usr/share/zsh/site-functions" \
+    "${pkgdir}/usr/share/fish/vendor_completions.d"
+  for target in rufy-linux rufy-linuxd rufy-linux-gui; do
+    "${cli}" completions bash --bin "${target}" \
+      > "${pkgdir}/usr/share/bash-completion/completions/${target}"
+    "${cli}" completions zsh --bin "${target}" \
+      > "${pkgdir}/usr/share/zsh/site-functions/_${target}"
+    "${cli}" completions fish --bin "${target}" \
+      > "${pkgdir}/usr/share/fish/vendor_completions.d/${target}.fish"
+  done
+
+  # Man pages (man1 + man8)
+  local man_tmp="${srcdir}/manpages"
+  rm -rf "${man_tmp}"
+  "${cli}" manpages "${man_tmp}"
+  for m in "${man_tmp}"/*.1; do
+    install -Dm644 "${m}" "${pkgdir}/usr/share/man/man1/$(basename "${m}")"
+  done
+  for m in "${man_tmp}"/*.8; do
+    install -Dm644 "${m}" "${pkgdir}/usr/share/man/man8/$(basename "${m}")"
+  done
+
+  # Licenses & documentation
+  for lic in LICENSE THIRD_PARTY.md; do
+    if [[ -f "${_projroot}/${lic}" ]]; then
+      install -Dm644 "${_projroot}/${lic}" \
+        "${pkgdir}/usr/share/licenses/${pkgname}/${lic}"
+    fi
+  done
+  for doc in README.md CHANGELOG.md DBUS_API.md; do
+    if [[ -f "${_projroot}/${doc}" ]]; then
+      install -Dm644 "${_projroot}/${doc}" \
+        "${pkgdir}/usr/share/doc/${pkgname}/${doc}"
+    fi
+  done
+}
