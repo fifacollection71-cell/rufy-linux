@@ -62,7 +62,7 @@ Future breaking changes will be published under a new versioned interface (`Daem
   "unattend": {
     "bypass_requirements": true,
     "bypass_nro": true,
-    "local_user": "sugata"
+    "local_user": "admin"
   }
 }
 ```

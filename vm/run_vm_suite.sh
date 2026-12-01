@@ -38,7 +38,7 @@ fi
 # Auto-stage real Rufus uefi-ntfs.img from ~/Downloads into assets/ before building
 if [[ ! -f "$PROJ_DIR/assets/uefi-ntfs.img" ]]; then
     shopt -s nullglob
-    DL_CANDS=(/home/sugata/Downloads/uefi-ntfs*.img)
+    DL_CANDS=("$HOME/Downloads/uefi-ntfs"*.img)
     shopt -u nullglob
     if [[ ${#DL_CANDS[@]} -gt 0 ]]; then
         mkdir -p "$PROJ_DIR/assets"

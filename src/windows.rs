@@ -1448,14 +1448,14 @@ mod tests {
         let opts = WindowsUnattendOptions {
             bypass_requirements: true,
             bypass_nro: true,
-            local_user: Some("sugata".into()),
+            local_user: Some("admin".into()),
         };
         let xml = generate_autounattend_xml(&opts).unwrap();
         assert!(xml.contains("processorArchitecture=\"amd64\""));
         assert!(xml.contains("BypassTPMCheck"));
         assert!(xml.contains("BypassSecureBootCheck"));
         assert!(xml.contains("BypassNRO"));
-        assert!(xml.contains("<Name>sugata</Name>"));
+        assert!(xml.contains("<Name>admin</Name>"));
 
         let arm_xml = generate_autounattend_xml_for_arch(&opts, "arm64").unwrap();
         assert!(arm_xml.contains("processorArchitecture=\"arm64\""));
@@ -1470,7 +1470,7 @@ mod tests {
         assert!(validate_ntfs_label("bad:label").is_err());
         assert_eq!(sanitize_ntfs_label("<UDF image>"), "UDF image");
 
-        assert!(validate_local_username("sugata").is_ok());
+        assert!(validate_local_username("admin").is_ok());
         assert!(validate_local_username("Administrator").is_err());
         assert!(validate_local_username("bad user").is_err());
         assert_eq!(xml_escape("a&b<c>\"'"), "a&amp;b&lt;c&gt;&quot;&apos;");

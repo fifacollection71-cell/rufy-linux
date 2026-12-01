@@ -32,10 +32,10 @@ done
 
 if [[ -z "$ISO_PATH" ]]; then
     shopt -s nullglob
-    CANDS=(/home/sugata/Downloads/Fedora*.iso)
+    CANDS=("$HOME/Downloads/Fedora"*.iso)
     shopt -u nullglob
     if [[ ${#CANDS[@]} -eq 0 ]]; then
-        echo "No Fedora ISO supplied and none found in /home/sugata/Downloads/Fedora*.iso" >&2
+        echo "No Fedora ISO supplied and none found in \$HOME/Downloads/Fedora*.iso" >&2
         exit 1
     fi
     ISO_PATH="${CANDS[0]}"

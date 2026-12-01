@@ -1,10 +1,10 @@
-# Maintainer: Sugata <sugata@localhost>
+# Maintainer: fifacollection71-cell
 pkgname=rufy-linux
 pkgver=1.1.0
 pkgrel=1
 pkgdesc="Rufus-grade reliable Linux & Windows ISO flasher, counterfeit-drive verifier, Polkit/D-Bus daemon, and native GUI"
 arch=('x86_64' 'aarch64')
-url="https://github.com/rufy-linux/rufy-linux"
+url="https://github.com/fifacollection71-cell/rufy-linux"
 license=('GPL-3.0-or-later')
 depends=(
   'dbus'

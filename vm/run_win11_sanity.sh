@@ -30,10 +30,10 @@ done
 
 if [[ -z "$ISO_PATH" ]]; then
     shopt -s nullglob
-    CANDS=(/home/sugata/Downloads/Windows11*.iso /home/sugata/Downloads/Win11*.iso)
+    CANDS=("$HOME/Downloads/Windows11"*.iso "$HOME/Downloads/Win11"*.iso)
     shopt -u nullglob
     if [[ ${#CANDS[@]} -eq 0 ]]; then
-        echo "No Windows 11 ISO supplied and none found in /home/sugata/Downloads/Windows11*.iso" >&2
+        echo "No Windows 11 ISO supplied and none found in \$HOME/Downloads/Windows11*.iso" >&2
         exit 1
     fi
     ISO_PATH="${CANDS[0]}"
@@ -173,7 +173,7 @@ done
 START_SEC="\$(cut -d. -f1 /proc/uptime)"
 "\$BIN" --json --daemon --bus session flash --yes \\
     --windows \\
-    --win-bypass-reqs --win-bypass-nro --win-local-user sugata \\
+    --win-bypass-reqs --win-bypass-nro --win-local-user admin \\
     --reread "\$ISO_FILE" "\$USB_WIN11" > "\$OUT_DIR/win11_flash.ndjson" 2>&1
 RC_FLASH=\$?
 END_SEC="\$(cut -d. -f1 /proc/uptime)"
@@ -233,8 +233,8 @@ if mount -t ntfs3 -o ro "\${USB_WIN11}1" /tmp/win11_dst; then
 
     if grep -q 'BypassTPMCheck' /tmp/win11_dst/autounattend.xml && \\
        grep -q 'BypassNRO' /tmp/win11_dst/autounattend.xml && \\
-       grep -q '<Name>sugata</Name>' /tmp/win11_dst/autounattend.xml; then
-        pass "Verified Rufus autounattend.xml (BypassTPMCheck + BypassNRO + local user sugata)"
+       grep -q '<Name>admin</Name>' /tmp/win11_dst/autounattend.xml; then
+        pass "Verified Rufus autounattend.xml (BypassTPMCheck + BypassNRO + local user admin)"
     else
         fail "autounattend.xml missing expected entries"
     fi

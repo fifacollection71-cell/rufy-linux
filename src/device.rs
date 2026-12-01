@@ -505,11 +505,11 @@ mod tests {
     #[test]
     fn critical_mount_component_matching() {
         assert!(is_critical_mount("/"));
-        assert!(is_critical_mount("/home/sugata"));
+        assert!(is_critical_mount("/home/user"));
         assert!(is_critical_mount("/boot/efi"));
         assert!(is_critical_mount("/snap/core20/123"));
         assert!(!is_critical_mount("/home_backup"));
-        assert!(!is_critical_mount("/run/media/sugata/USB"));
+        assert!(!is_critical_mount("/run/media/user/USB"));
         assert!(!is_critical_mount("/mnt/usb"));
     }
 }

@@ -494,13 +494,13 @@ if [ -f /mnt/host/real_uefi_ntfs.img ]; then
     UEFI_NTFS_SHA="$(sha256sum /mnt/host/real_uefi_ntfs.img | awk '{print $1}')"
     "$BIN" --json --daemon --bus session flash --yes \
         --windows \
-        --win-label WIN11_TEST --win-bypass-reqs --win-bypass-nro --win-local-user sugata \
+        --win-label WIN11_TEST --win-bypass-reqs --win-bypass-nro --win-local-user admin \
         --reread "$WIN_MOCK_ISO" "$USB_GOOD" > "$OUT_DIR/flash_windows_daemon.ndjson"
 else
     UEFI_NTFS_SHA="$(sha256sum "$MOCK_UEFI_NTFS" | awk '{print $1}')"
     "$BIN" --json --daemon --bus session flash --yes \
         --windows --uefi-ntfs "$MOCK_UEFI_NTFS" \
-        --win-label WIN11_TEST --win-bypass-reqs --win-bypass-nro --win-local-user sugata \
+        --win-label WIN11_TEST --win-bypass-reqs --win-bypass-nro --win-local-user admin \
         --reread "$WIN_MOCK_ISO" "$USB_GOOD" > "$OUT_DIR/flash_windows_daemon.ndjson"
 fi
 RC_WIN=$?
@@ -539,7 +539,7 @@ if mount -t ntfs3 -o ro "${USB_GOOD}1" /tmp/win_ntfs_mnt && \
    [ -f /tmp/win_ntfs_mnt/sources/install.wim ] && \
    grep -q 'BypassTPMCheck' /tmp/win_ntfs_mnt/autounattend.xml && \
    grep -q 'BypassNRO' /tmp/win_ntfs_mnt/autounattend.xml && \
-   grep -q '<Name>sugata</Name>' /tmp/win_ntfs_mnt/autounattend.xml; then
+   grep -q '<Name>admin</Name>' /tmp/win_ntfs_mnt/autounattend.xml; then
     pass "Mounted NTFS Part 1 verified bootmgr.efi, sources/install.wim, and autounattend.xml"
     umount /tmp/win_ntfs_mnt
 else
