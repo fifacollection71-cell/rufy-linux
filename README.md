@@ -42,7 +42,7 @@ Once published to Fedora Copr or GitHub Releases:
 sudo dnf copr enable fifacollection71-cell/rufy-linux -y && sudo dnf install -y rufy-linux
 
 # Option 2: Direct GitHub Release RPM (check exact fcXX tag on the release page)
-sudo dnf install -y https://github.com/fifacollection71-cell/rufy-linux/releases/download/v1.1.0/rufy-linux-1.1.0-1.fc43.x86_64.rpm
+sudo dnf install -y https://github.com/fifacollection71-cell/rufy-linux/releases/download/v1.1.0/rufy-linux-1.1.0-1.fc45.x86_64.rpm
 ```
 
 ### Universal One-Line Installer (Fedora, Ubuntu, Debian, Arch)
