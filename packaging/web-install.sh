@@ -62,6 +62,24 @@ resolve_latest_version() {
     printf '%s\n' "$ver"
 }
 
+install_runtime_deps() {
+    [ "${RUFY_LINUX_SKIP_DEPS:-0}" = "1" ] && return 0
+    if PATH="$PATH:/sbin:/usr/sbin" command -v mkfs.ext4 >/dev/null 2>&1 && \
+       PATH="$PATH:/sbin:/usr/sbin" command -v mkfs.ntfs >/dev/null 2>&1; then
+        return 0
+    fi
+    echo "Installing runtime formatting tools (e2fsprogs / NTFS)..."
+    if command -v dnf >/dev/null 2>&1; then
+        dnf install -y e2fsprogs ntfsprogs ntfs-3g || true
+    elif command -v pacman >/dev/null 2>&1; then
+        pacman -S --needed --noconfirm e2fsprogs ntfs-3g || true
+    elif command -v apt-get >/dev/null 2>&1; then
+        apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y e2fsprogs ntfs-3g || true
+    elif command -v zypper >/dev/null 2>&1; then
+        zypper --non-interactive install e2fsprogs ntfsprogs ntfs-3g || true
+    fi
+}
+
 if [ -z "$VERSION" ]; then
     VERSION="$(resolve_latest_version)"
 fi
@@ -80,6 +98,12 @@ fetch_file "${BASE_URL}/${ARCHIVE}.sha256" "${TMP_DIR}/${ARCHIVE}.sha256"
 echo "Verifying SHA-256 checksum..."
 (cd "$TMP_DIR" && sha256sum -c "${ARCHIVE}.sha256")
 
+install_runtime_deps
+
 echo "Extracting and installing..."
 tar -xzf "${TMP_DIR}/${ARCHIVE}" -C "$TMP_DIR"
-"${TMP_DIR}/rufy-linux-${VERSION}-linux-${ARCH}/install-tarball.sh"
+BUNDLE_DIR="${TMP_DIR}/rufy-linux-${VERSION}-linux-${ARCH}"
+"${BUNDLE_DIR}/install-tarball.sh"
+if [ -f "${BUNDLE_DIR}/uninstall-tarball.sh" ]; then
+    install -Dm755 "${BUNDLE_DIR}/uninstall-tarball.sh" /usr/share/rufy-linux/uninstall-tarball.sh
+fi
