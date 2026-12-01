@@ -41,8 +41,8 @@ Once published to Fedora Copr or GitHub Releases:
 # Option 1: Fedora Copr (automatic dnf updates)
 sudo dnf copr enable fifacollection71-cell/rufy-linux -y && sudo dnf install -y rufy-linux
 
-# Option 2: Direct GitHub Release RPM (check exact fcXX tag on the release page)
-sudo dnf install -y https://github.com/fifacollection71-cell/rufy-linux/releases/download/v1.1.0/rufy-linux-1.1.0-1.fc45.x86_64.rpm
+# Option 2: Direct GitHub Release RPM (Fedora 43; use fc44 on Fedora 44)
+sudo dnf install -y https://github.com/fifacollection71-cell/rufy-linux/releases/download/v1.1.1/rufy-linux-1.1.1-1.fc43.x86_64.rpm
 ```
 
 ### Universal One-Line Installer (Fedora, Ubuntu, Debian, Arch)
@@ -66,8 +66,8 @@ To build a redistributable cross-distro release tarball (`glibc 2.36` via Debian
 ```bash
 ./packaging/build-portable-tarball.sh            # uses podman/docker (or --local on host)
 # On the target machine:
-tar -xzf rufy-linux-1.1.0-linux-x86_64.tar.gz
-cd rufy-linux-1.1.0-linux-x86_64 && sudo ./install-tarball.sh
+tar -xzf rufy-linux-1.1.1-linux-x86_64.tar.gz
+cd rufy-linux-1.1.1-linux-x86_64 && sudo ./install-tarball.sh
 ```
 
 ### Building from Source

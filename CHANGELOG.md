@@ -2,6 +2,17 @@
 
 All notable changes to `rufy-linux` are documented in this file.
 
+## [1.1.1] - 2026-12-01
+
+### Added
+* Universal POSIX `packaging/web-install.sh` one-line installer with SHA-256 verification and automatic runtime formatting tool setup (`e2fsprogs`, `ntfsprogs`, `ntfs-3g`).
+* Fedora Copr `.copr/Makefile` (`make_srpm` with offline `cargo vendor`) and GitHub Actions release workflow targeting Debian 12 (`glibc 2.36`) portable tarballs plus Fedora 43/44 RPMs.
+
+### Fixed
+* Fedora SELinux `restorecon -RF` and `--no-preserve=context` handling in `Makefile` and `install-tarball.sh`, plus explicit `ntfsprogs` runtime dependencies for Fedora and Arch/CachyOS.
+* Pre-wipe `mkfs.ext4` and `mkfs.ntfs` checks before locking/scrubbing target drives, expanded `ntfs3` → `ntfs-3g` fallback (`ENODEV`/`EINVAL`/`EOPNOTSUPP`), and executable permission checks in `find_executable`.
+* Cancellable non-blocking `flock` during Windows Phase 2, pre-Polkit target/ISO validation in `rufy-linuxd`, `udev` `Change` event handling in `watch_usb_devices`, and portable `$HOME` paths in `vm/*.sh`.
+
 ## [1.1.0] - 2026-12-01
 
 ### Added

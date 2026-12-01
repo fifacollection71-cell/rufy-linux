@@ -1,7 +1,7 @@
 # For offline Fedora Copr / mock builds, generate the vendored crates tarball alongside the release tag:
 #   cargo vendor && tar -czf rufy-linux-%{version}-vendor.tar.gz vendor/
 Name:           rufy-linux
-Version:        1.1.0
+Version:        1.1.1
 Release:        1%{?dist}
 Summary:        Rufus-grade Linux & Windows ISO flasher, drive verifier, Polkit/D-Bus daemon, and GUI
 
@@ -94,5 +94,8 @@ systemctl reload dbus-broker.service >/dev/null 2>&1 || systemctl reload dbus.se
 %{_mandir}/man8/rufy-linuxd.8*
 
 %changelog
+* Tue Dec 01 2026 fifacollection71-cell - 1.1.1-1
+- Fedora/Arch ntfsprogs fixes, pre-wipe mkfs checks, ntfs-3g fallback, and pre-auth daemon validation
+
 * Tue Dec 01 2026 Sugata <sugata at example dot com> - 1.1.0-1
 - Initial Fedora RPM package for rufy-linux 1.1.0
