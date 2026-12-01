@@ -2,6 +2,12 @@
 
 All notable changes to `rufy-linux` are documented in this file.
 
+## [1.2.0] - 2026-12-01
+
+### Fixed
+* **GUI job cancellation (`rufy-linux-gui`):** Reuse the job's own D-Bus connection when calling `cancel()` so `rufy-linuxd` recognizes the caller as `job.owner` instead of rejecting with `AccessDenied`, and reset `cancel_requested` if a cancel call fails.
+* **Fedora SELinux & Polkit tarball/RPM installation:** Prevent `install-tarball.sh` from copying `/tmp`'s `user_tmp_t` extended attributes onto `/usr/share/polkit-1` (`cp -r --preserve=mode,links --no-preserve=ownership,context,xattr`), expand `restorecon -RF` to all installed directories, and run `systemctl try-restart polkit.service` in `install-tarball.sh`, `Makefile`, and `rufy-linux.spec`.
+
 ## [1.1.1] - 2026-12-01
 
 ### Added

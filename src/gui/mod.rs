@@ -149,7 +149,7 @@ enum Message {
     ModalCancel,
     ModalConfirm,
     CancelActiveJob,
-    CancelJobResponse(Result<bool, String>),
+    CancelJobResponse(String, Result<bool, String>),
     JobUpdate(JobUpdate),
     ToggleLogDrawer,
 }
@@ -673,17 +673,18 @@ impl RufyGui {
                     self.status_line = "Cancelling job and scrubbing boot sectors...".to_string();
                     self.push_log("Cancellation requested by user.");
                     if let Some(job_id) = self.active_job_id.clone() {
-                        return Task::perform(
-                            backend::cancel_daemon_job(self.bus, job_id),
-                            Message::CancelJobResponse,
-                        );
+                        return self.cancel_job_task(job_id);
                     }
                 }
             }
-            Message::CancelJobResponse(Err(err)) => {
-                self.push_log(format!("[WARN] Cancel request failed: {err}"));
+            Message::CancelJobResponse(job_id, Err(err)) => {
+                if self.running && self.active_job_id.as_deref() == Some(job_id.as_str()) {
+                    self.cancel_requested = false;
+                    self.status_line = format!("Cancel failed: {err}");
+                    self.push_log(format!("[WARN] Cancel request failed: {err}"));
+                }
             }
-            Message::CancelJobResponse(Ok(_)) => {}
+            Message::CancelJobResponse(_, Ok(_)) => {}
 
             Message::JobUpdate(update) => {
                 return self.handle_job_update(update);
@@ -695,6 +696,17 @@ impl RufyGui {
         }
 
         Task::none()
+    }
+
+    fn cancel_job_task(&self, job_id: String) -> Task<Message> {
+        let bus = self.bus;
+        Task::perform(
+            async move {
+                let res = backend::cancel_daemon_job(bus, job_id.clone()).await;
+                (job_id, res)
+            },
+            |(job_id, res)| Message::CancelJobResponse(job_id, res),
+        )
     }
 
     fn finish_job(&mut self, kind: StatusKind, status_line: String, completed: bool) -> Task<Message> {
@@ -720,10 +732,7 @@ impl RufyGui {
                 self.active_job_id = Some(job_id.clone());
                 self.push_log(format!("Daemon started job {job_id}"));
                 if self.cancel_requested {
-                    return Task::perform(
-                        backend::cancel_daemon_job(self.bus, job_id),
-                        Message::CancelJobResponse,
-                    );
+                    return self.cancel_job_task(job_id);
                 }
             }
             JobUpdate::Event(ev) => match ev {

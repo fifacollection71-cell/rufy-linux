@@ -1,7 +1,7 @@
 # For offline Fedora Copr / mock builds, generate the vendored crates tarball alongside the release tag:
 #   cargo vendor && tar -czf rufy-linux-%{version}-vendor.tar.gz vendor/
 Name:           rufy-linux
-Version:        1.1.1
+Version:        1.2.0
 Release:        1%{?dist}
 Summary:        Rufus-grade Linux & Windows ISO flasher, drive verifier, Polkit/D-Bus daemon, and GUI
 
@@ -60,6 +60,7 @@ rm -rf %{buildroot}%{_datadir}/licenses/rufy-linux %{buildroot}%{_datadir}/doc/r
 %post
 %systemd_post rufy-linuxd.service
 systemctl reload dbus-broker.service >/dev/null 2>&1 || systemctl reload dbus.service >/dev/null 2>&1 || :
+systemctl try-restart polkit.service >/dev/null 2>&1 || :
 
 %preun
 %systemd_preun rufy-linuxd.service
@@ -94,6 +95,9 @@ systemctl reload dbus-broker.service >/dev/null 2>&1 || systemctl reload dbus.se
 %{_mandir}/man8/rufy-linuxd.8*
 
 %changelog
+* Tue Dec 01 2026 fifacollection71-cell - 1.2.0-1
+- Fix GUI job cancellation D-Bus connection ownership and Fedora SELinux/polkit installation
+
 * Tue Dec 01 2026 fifacollection71-cell - 1.1.1-1
 - Fedora/Arch ntfsprogs fixes, pre-wipe mkfs checks, ntfs-3g fallback, and pre-auth daemon validation
 

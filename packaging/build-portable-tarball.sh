@@ -86,8 +86,9 @@ if [[ "$(id -u)" -ne 0 ]]; then
     exec sudo -- "$0" "$@"
 fi
 
-cp -a --no-preserve=context "$DIR/payload/usr/." /usr/
+cp -r --preserve=mode,links --no-preserve=ownership,context,xattr "$DIR/payload/usr/." /usr/
 install -Dm644 "$DIR/MANIFEST.txt" /usr/share/rufy-linux/MANIFEST.txt
+[[ -f "$DIR/uninstall-tarball.sh" ]] && install -Dm755 "$DIR/uninstall-tarball.sh" /usr/share/rufy-linux/uninstall-tarball.sh
 
 if command -v restorecon >/dev/null 2>&1; then
     restorecon -RF \
@@ -95,13 +96,22 @@ if command -v restorecon >/dev/null 2>&1; then
         /usr/bin/rufy-linuxd \
         /usr/bin/rufy-linux-gui \
         /usr/lib/systemd/system/rufy-linuxd.service \
-        /usr/share/dbus-1/system.d/io.github.rufylinux.Daemon1.conf \
-        /usr/share/dbus-1/system-services/io.github.rufylinux.Daemon1.service \
-        /usr/share/polkit-1/actions/io.github.rufylinux.policy 2>/dev/null || true
+        /usr/share/dbus-1 \
+        /usr/share/polkit-1 \
+        /usr/share/rufy-linux \
+        /usr/share/applications \
+        /usr/share/icons/hicolor \
+        /usr/share/licenses/rufy-linux \
+        /usr/share/doc/rufy-linux \
+        /usr/share/man \
+        /usr/share/bash-completion \
+        /usr/share/zsh \
+        /usr/share/fish 2>/dev/null || true
 fi
 
 systemctl daemon-reload 2>/dev/null || true
 systemctl reload dbus-broker.service 2>/dev/null || systemctl reload dbus.service 2>/dev/null || true
+systemctl try-restart polkit.service 2>/dev/null || true
 gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor 2>/dev/null || true
 update-desktop-database -q /usr/share/applications 2>/dev/null || true
 

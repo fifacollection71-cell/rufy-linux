@@ -139,12 +139,15 @@ install:
 				"$(BINDIR)/rufy-linuxd" \
 				"$(BINDIR)/rufy-linux-gui" \
 				"$(SYSTEMD_UNIT_DIR)/rufy-linuxd.service" \
-				"$(DBUS_CONF_DIR)/io.github.rufylinux.Daemon1.conf" \
-				"$(DBUS_SVC_DIR)/io.github.rufylinux.Daemon1.service" \
-				"$(POLKIT_ACTION_DIR)/io.github.rufylinux.policy" 2>/dev/null || true; \
+				"$(DATADIR)/dbus-1" \
+				"$(DATADIR)/polkit-1" \
+				"$(DATADIR)/rufy-linux" \
+				"$(DATADIR)/applications" \
+				"$(DATADIR)/icons/hicolor" 2>/dev/null || true; \
 		fi; \
 		systemctl daemon-reload 2>/dev/null || true; \
 		systemctl reload dbus-broker.service 2>/dev/null || systemctl reload dbus.service 2>/dev/null || true; \
+		systemctl try-restart polkit.service 2>/dev/null || true; \
 		gtk-update-icon-cache -q -t -f "$(DATADIR)/icons/hicolor" 2>/dev/null || true; \
 		update-desktop-database -q "$(DATADIR)/applications" 2>/dev/null || true; \
 	fi

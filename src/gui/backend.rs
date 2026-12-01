@@ -8,11 +8,28 @@ use crate::windows;
 use futures_util::StreamExt;
 use iced::Subscription;
 use iced::futures::SinkExt;
+use std::collections::HashMap;
 use std::fs::File;
 use std::os::fd::{AsFd, AsRawFd};
 use std::path::PathBuf;
+use std::sync::{Mutex, OnceLock};
 use zbus::Connection;
 use zbus::wire::Fd;
+
+static ACTIVE_JOB_CONNS: OnceLock<Mutex<HashMap<String, Connection>>> = OnceLock::new();
+
+fn job_conns() -> &'static Mutex<HashMap<String, Connection>> {
+    ACTIVE_JOB_CONNS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+struct ActiveJobConnGuard(String);
+
+impl Drop for ActiveJobConnGuard {
+    fn drop(&mut self) {
+        let mut map = job_conns().lock().unwrap_or_else(|e| e.into_inner());
+        map.remove(&self.0);
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum GuiBus {
@@ -192,9 +209,17 @@ pub async fn pick_uefi_ntfs_file() -> Result<Option<PathBuf>, String> {
         .map(|h| h.path().to_path_buf()))
 }
 
-/// Requests cancellation of an in-flight job on `rufy-linuxd`.
+/// Requests cancellation of an in-flight job on `rufy-linuxd` using the exact D-Bus
+/// connection that started the job so `rufy-linuxd` recognizes the caller as `job.owner`.
 pub async fn cancel_daemon_job(bus: GuiBus, job_id: String) -> Result<bool, String> {
-    let conn = bus.connect().await.map_err(|e| format!("{e:#}"))?;
+    let existing = {
+        let map = job_conns().lock().unwrap_or_else(|e| e.into_inner());
+        map.get(&job_id).cloned()
+    };
+    let conn = match existing {
+        Some(c) => c,
+        None => bus.connect().await.map_err(|e| format!("{e:#}"))?,
+    };
     let proxy = DaemonClientProxy::new(&conn)
         .await
         .map_err(|e| format!("{e:#}"))?;
@@ -243,6 +268,12 @@ pub fn run_daemon_job_stream(
                     allow_loop,
                 } => proxy.start_probe(&device, full, allow_loop).await?,
             };
+
+            {
+                let mut map = job_conns().lock().unwrap_or_else(|e| e.into_inner());
+                map.insert(job_id.clone(), conn.clone());
+            }
+            let _conn_guard = ActiveJobConnGuard(job_id.clone());
 
             let _ = output.send(JobUpdate::Started(job_id.clone())).await;
 
